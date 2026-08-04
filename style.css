@@ -27,6 +27,7 @@ b,strong{font-weight:700}
   border:2px solid var(--line);
 }
 .app-logo{font-size:7vh;line-height:1}
+.emoji-icon{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
 .app-title{font-size:5vh;font-weight:900;color:var(--fire);letter-spacing:2px}
 .app-subtitle{font-size:2.4vh;color:var(--muted);font-weight:700;margin-top:-1vh}
 .level-select{width:100%}
