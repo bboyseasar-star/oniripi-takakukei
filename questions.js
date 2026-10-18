@@ -65,7 +65,7 @@ function qExteriorOne(n){
     reviewLabel: `${shape}の1つの外角`,
     hints: [
       `1つの頂点では、内角と外角をたすと <b>180°</b> になるよ。`,
-      `内角の和は \(180°×(${n}-2)\) だから、外角の和は \(180°×${n}-180°×(${n}-2)=360°\)。`,
+      `内角の和は \\(180°×(${n}-2)\\) だから、外角の和は \\(180°×${n}-180°×(${n}-2)=360°\\)。`,
       `${shape} は外角もすべて等しいから、360°を ${n}でわる。\\(360°÷${n}\\)`,
       `\\(360°÷${n}=${ans}°\\)　答えは <b>${ans}°</b>`
     ],
@@ -82,10 +82,10 @@ function qExteriorSum(n){
     reviewLabel: `${ngonName(n)}の外角の和`,
     hints: [
       `各頂点で外角を1つずつとって、全部たすのが「外角の和」だよ。`,
-      `各頂点で「内角＋外角＝180°」。${n}個分で \(180°×${n}\) になる。`,
-      `内角の和は \(180°×(${n}-2)\)。だから外角の和は \(180°×${n}-180°×(${n}-2)=360°\)。答えは <b>360°</b>`
+      `各頂点で「内角＋外角＝180°」。${n}個分で \\(180°×${n}\\) になる。`,
+      `内角の和は \\(180°×(${n}-2)\\)。だから外角の和は \\(180°×${n}-180°×(${n}-2)=360°\\)。答えは <b>360°</b>`
     ],
-    solution: `外角の和 \(=180°×${n}-180°×(${n}-2)=360°\)`
+    solution: `外角の和 \\(=180°×${n}-180°×(${n}-2)=360°\\)`
   };
 }
 
@@ -95,7 +95,7 @@ function qFromSum(n){
   return {
     label: `内角の和が ${sum}° である多角形は、何角形ですか。`,
     fig: null,
-    answer: n, unit:'角形', answerText: ngonName(n),
+    answer: n, unit:'角形', answerText: `${n}角形（${ngonName(n)}）`,
     reviewLabel: `内角の和${sum}°→何角形`,
     hints: [
       `内角の和の公式は \\(180°×(n-2)\\)。これが ${sum}° になる n をさがそう。`,
@@ -112,7 +112,7 @@ function qFromExt(n){
   return {
     label: `1つの外角が ${ext}° である正多角形は、正何角形ですか。`,
     fig: null,
-    answer: n, prefix:'正', unit:'角形', answerText: regularNgonName(n),
+    answer: n, prefix:'正', unit:'角形', answerText: `正${n}角形（${regularNgonName(n)}）`,
     reviewLabel: `外角${ext}°→正何角形`,
     hints: [
       `外角の和は <b>360°</b>。正多角形は外角がすべて等しいよ。`,
@@ -130,7 +130,7 @@ function qFromInt(n){
   return {
     label: `1つの内角が ${inner}° である正多角形は、正何角形ですか。`,
     fig: null,
-    answer: n, prefix:'正', unit:'角形', answerText:regularNgonName(n),
+    answer: n, prefix:'正', unit:'角形', answerText:`正${n}角形（${regularNgonName(n)}）`,
     reviewLabel: `内角${inner}°→正何角形`,
     hints: [
       `1つの内角と外角をたすと <b>180°</b>。まず外角を出そう。\\(180-${inner}=${ext}°\\)`,
@@ -152,15 +152,27 @@ function generateSession(level, count){
     // 外角・正多角形（割り切れる n を使う）
     const divN = [4,5,6,8,9,10,12];        // 360 を割り切る（内角もきれい）
     const makers = [qInteriorOne, qExteriorOne];
+    const used = new Set();
     for(let i=0;i<count;i++){
-      if(i % 3 === 2){ out.push(qExteriorSum(pick([4,5,6,7,8,9]))); }   // 外角の和=360
-      else { out.push(pick(makers)(pick(divN))); }
+      // 同じ回に同じ問題（同じ型・同じ n）が2回出ないように選び直す
+      let q, key, tries=0;
+      do{
+        if(i % 3 === 2){ const n=pick([4,5,6,7,8,9]); q=qExteriorSum(n); key='sum'+n; }   // 外角の和=360
+        else { const mk=pick(makers), n=pick(divN); q=mk(n); key=mk.name+n; }
+      }while(used.has(key) && ++tries<30);
+      used.add(key); out.push(q);
     }
   } else {
     // 逆算・応用
     const divN = [5,6,8,9,10,12];
     const makers = [qFromSum, qFromExt, qFromInt];
-    for(let i=0;i<count;i++){ out.push(makers[i % makers.length](pick(divN))); }
+    const used = new Set();
+    for(let i=0;i<count;i++){
+      const mk = makers[i % makers.length];
+      let n, tries=0;
+      do{ n=pick(divN); }while(used.has(mk.name+n) && ++tries<30); // 同じ問題を2回出さない
+      used.add(mk.name+n); out.push(mk(n));
+    }
   }
   return shuffle(out).slice(0,count);
 }
@@ -246,21 +258,22 @@ function markExterior(ctx, verts, i, small){
   const V = verts[i], A = verts[(i-1+n)%n], B = verts[(i+1)%n];
   // 辺 A→V を延長した点 P
   const ux = V.x-A.x, uy = V.y-A.y, ul = Math.hypot(ux,uy)||1;
-  const ext = small? 16 : 34;
+  const ext = small? 16 : (n>=10 ? 62 : 50);
   const P = { x: V.x + ux/ul*ext, y: V.y + uy/ul*ext };
-  ctx.strokeStyle = small? '#e8590c' : '#e8590c'; ctx.lineWidth = small?2:2.5;
+  ctx.strokeStyle = '#e8590c'; ctx.lineWidth = small?2:3.5;
   ctx.setLineDash(small?[]:[4,3]);
   ctx.beginPath(); ctx.moveTo(V.x,V.y); ctx.lineTo(P.x,P.y); ctx.stroke();
   ctx.setLineDash([]);
   // 外角の弧（延長線 VP と 辺 VB のあいだ）
-  angleArc(ctx, V, P, B, small?10:18, '#e8590c');
+  angleArc(ctx, V, P, B, small?10:(n>=10?40:28), '#e8590c');
   if(!small){
     let a1 = Math.atan2(P.y-V.y, P.x-V.x);
     let a2 = Math.atan2(B.y-V.y, B.x-V.x);
     let d=a2-a1; while(d<=-Math.PI)d+=2*Math.PI; while(d>Math.PI)d-=2*Math.PI;
     const mid=a1+d/2;
-    ctx.fillStyle='#e8590c'; ctx.font='700 16px Outfit, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText('?', V.x+30*Math.cos(mid), V.y+30*Math.sin(mid));
+    ctx.fillStyle='#e8590c'; ctx.font='700 20px Outfit, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const lr = n>=10 ? 56 : 42;
+    ctx.fillText('?', V.x+lr*Math.cos(mid), V.y+lr*Math.sin(mid));
     ctx.textBaseline='alphabetic';
   }
 }
